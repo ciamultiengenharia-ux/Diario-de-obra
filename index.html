@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Painel Diário de Obra</title>
+  
+  <style>
+    /* PALETA AZUL ROYAL E BRANCO */
+    :root {
+      --azul-royal: #4169E1;
+      --azul-escuro: #1E40AF;
+      --branco: #FFFFFF;
+      --fundo-campos: #F8FAFC;
+      --texto-preto: #0F172A;
+      --borda: #CBD5E1;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--azul-royal);
+      color: var(--branco);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      overflow: hidden;
+    }
+
+    #app-viewport {
+      width: 100%;
+      max-width: 450px;
+      height: 100vh;
+      background-color: var(--azul-royal);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .tela {
+      display: none;
+      width: 100%;
+      height: 100%;
+      flex-direction: column;
+      position: absolute;
+      top: 0; left: 0;
+    }
+    .tela.ativa {
+      display: flex;
+    }
+
+    /* TELA DE ACESSO */
+    #tela-acesso {
+      padding: 40px 24px;
+      justify-content: space-between;
+      background: linear-gradient(135deg, var(--azul-royal) 0%, var(--azul-escuro) 100%);
+    }
+
+    .cabecalho-portal { text-align: center; margin-top: 50px; }
+    .icone-logo { font-size: 64px; display: block; margin-bottom: 15px; }
+    .cabecalho-portal h1 { font-size: 32px; font-weight: 900; letter-spacing: 1px; color: var(--branco); }
+    .cabecalho-portal p { font-size: 15px; opacity: 0.9; margin-top: 5px; }
+
+    .grupo-botoes-login { display: flex; flex-direction: column; gap: 18px; width: 100%; }
+    
+    .btn-portal {
+      display: flex;
+      align-items: center;
+      padding: 22px 20px;
+      border-radius: 16px;
+      border: none;
+      cursor: pointer;
+      text-align: left;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+    }
+
+    .btn-encarregado { background-color: var(--branco); color: var(--azul-royal); }
+    .btn-admin { background-color: transparent; color: var(--branco); border: 2px solid var(--branco); box-shadow: none; }
+    .emoji-btn { font-size: 32px; margin-right: 15px; }
+    .texto-btn { display: flex; flex-direction: column; }
+    .texto-btn strong { font-size: 19px; font-weight: bold; }
+    .texto-btn small { font-size: 12px; opacity: 0.8; margin-top: 2px; }
+
+    .status-conexao-rodape { text-align: center; font-size: 13px; font-weight: bold; }
+    .alerta-dados-offline { background-color: #FEF3C7; color: #92400E; padding: 8px; border-radius: 8px; margin-top: 8px; }
+
+    /* INTERNAS */
+    .topo-barra-app { background-color: var(--azul-escuro); padding: 16px; display: flex; flex-direction: column; gap: 4px; }
+    .btn-voltar-app { background: none; border: none; color: var(--branco); font-size: 15px; font-weight: bold; text-align: left; cursor: pointer; }
+    .topo-barra-app h2 { font-size: 22px; }
+
+    .conteudo-rolavel { flex: 1; overflow-y: auto; padding: 16px; background-color: #F1F5F9; color: var(--texto-preto); }
+    .bloco-campo-card { background-color: var(--branco); padding: 18px; border-radius: 14px; margin-bottom: 14px; border: 1px solid var(--borda); }
+    .titulo-campo-label { display: block; font-weight: 700; font-size: 15px; color: var(--azul-escuro); margin-bottom: 8px; }
+
+    input[type="text"], input[type="date"] {
+      width: 100%; height: 54px; padding: 0 14px; font-size: 16px; color: #000000;
+      background-color: var(--fundo-campos); border: 2px solid var(--borda); border-radius: 10px; outline: none;
+    }
+
+    .container-upload-foto { position: relative; width: 100%; overflow: hidden; }
+    .container-upload-foto input[type="file"] { position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+    .design-caixa-upload { border: 2px dashed var(--azul-royal); background-color: #EFF6FF; padding: 26px; border-radius: 10px; text-align: center; }
+    .emoji-camera { font-size: 36px; display: block; margin-bottom: 4px; }
+
+    .btn-enviar-formulario-final { width: 100%; height: 58px; background-color: var(--azul-royal); color: var(--branco); border: none; border-radius: 14px; font-size: 18px; font-weight: bold; cursor: pointer; margin-bottom: 40px; }
+    .status-carregando { text-align: center; padding: 20px; color: #64748B; font-style: italic; }
+  </style>
+</head>
+<body>
+
+  <div id="app-viewport">
+
+    <div id="tela-acesso" class="tela ativa">
+      <div class="cabecalho-portal">
+        <span class="icone-logo">🏗️</span>
+        <h1>DIÁRIO DE OBRA</h1>
+        <p>Painel de Controle de Operações</p>
+      </div>
+      
+      <div class="grupo-botoes-login">
+        <button onclick="navegarPara('tela-formulario')" class="btn-portal btn-encarregado">
+          <span class="emoji-btn">👷‍♂️</span>
+          <div class="texto-btn">
+            <strong>Acesso Encarregado</strong>
+            <small>Lançamentos diários de campo</small>
+          </div>
+        </button>
+        
+        <button onclick="autenticarAdministrador()" class="btn-portal btn-admin">
+          <span class="emoji-btn">🔒</span>
+          <div class="texto-btn">
+            <strong>Acesso Administrador</strong>
+            <small>Configurações do sistema</small>
+          </div>
+        </button>
+      </div>
+      
+      <div class="status-conexao-rodape">
+        <span id="indicador-rede">🟢 Sistema Pronto</span>
+        <div id="alerta-offline" class="alerta-dados-offline" style="display:none;">⚠️ Existem relatórios salvos localmente.</div>
+      </div>
+    </div>
+
+    <div id="tela-formulario" class="tela">
+      <div class="topo-barra-app">
+        <button onclick="navegarPara('tela-acesso')" class="btn-voltar-app">⬅ Voltar ao Início</button>
+        <h2>Preenchimento Diário</h2>
+      </div>
+      
+      <div class="conteudo-rolavel">
+        <form id="formulario-obra">
+          <div id="container-campos-planilha">
+            <p class="status-carregando">Buscando colunas da planilha Google...</p>
+          </div>
+          
+          <div class="bloco-campo-card">
+            <label class="titulo-campo-label">Fotos da Frente de Serviço</label>
+            <div class="container-upload-foto">
+              <input type="file" id="fotos-captura" accept="image/*" multiple capture="environment">
+              <div class="design-caixa-upload">
+                <span class="emoji-camera">📸</span>
+                <strong>Bater ou Escolher Fotos</strong>
+              </div>
+            </div>
+          </div>
+          
+          <button type="submit" id="btn-enviar-dados" class="btn-enviar-formulario-final">Gravar e Enviar Dados</button>
+        </form>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    // ==========================================
+    // ATENÇÃO: INSIRA SEU LINK DO GOOGLE AQUI ABAIXO
+    // ==========================================
+    const SCRIPT_URL_GOOGLE = "https://script.google.com/macros/s/AKfycbzrK_gzILWOL3pwOmx_y_LExdMXjvX_ud2ukyy1OW9V908n2YOQhcc008b0Tglpt_t6RA/exec";
+    const SENHA_MESTRA_ADMIN = "Cia@2026";
+
+    function navegarPara(idTelaAlvo) {
+      document.querySelectorAll('.tela').forEach(t => t.classList.remove('ativa'));
+      document.getElementById(idTelaAlvo).classList.add('ativa');
+      if(idTelaAlvo === 'tela-formulario') {
+        buscarColunasServidor();
+      }
+    }
+
+    function autenticarAdministrador() {
+      const senha = prompt("Digite a senha do Admin:");
+      if (senha === SENHA_MESTRA_ADMIN) { alert("Acesso liberado (Painel em desenvolvimento)."); }
+    }
+
+    async function buscarColunasServidor() {
+      const container = document.getElementById('container-campos-planilha');
+      
+      try {
+        if (SCRIPT_URL_GOOGLE.includes("https://script.google.com/macros/s/AKfycbzrK_gzILWOL3pwOmx_y_LExdMXjvX_ud2ukyy1OW9V908n2YOQhcc008b0Tglpt_t6RA/exec")) {
+          throw new Error("Você esqueceu de colar o seu link do Google Apps Script no código!");
+        }
+
+        const res = await fetch(SCRIPT_URL_GOOGLE);
+        if (!res.ok) throw new Error("O servidor do Google respondeu com erro código: " + res.status);
+        
+        const colunas = await res.json();
+        
+        // Se chegou aqui, funcionou! Vamos montar os campos
+        container.innerHTML = '';
+        colunas.forEach(coluna => {
+          if (coluna.toLowerCase().includes("link das fotos")) return;
+          const div = document.createElement('div');
+          div.className = 'bloco-campo-card';
+          const tipo = coluna.toLowerCase().includes("data") ? "date" : "text";
+          div.innerHTML = `<label class="titulo-campo-label">${coluna}</label><input type="${tipo}" name="${coluna}" required placeholder="Preencher...">`;
+          container.appendChild(div);
+        });
+
+      } catch (err) {
+        container.innerHTML = `<p style="color:red; font-weight:bold; text-align:center;">❌ Erro de Conexão:<br>${err.message}</p>`;
+        alert("ALERTA DE ERRO DE CONEXÃO:\n" + err.message + "\n\nO app entrará em modo offline provisório.");
+      }
+    }
+
+    // Envio do formulário
+    document.getElementById('formulario-obra').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('btn-enviar-dados');
+      btn.innerText = "Transmitindo...";
+      btn.disabled = true;
+
+      const formData = new FormData(e.target);
+      const data = {};
+      formData.forEach((val, key) => data[key] = val);
+      data.fotos = [];
+
+      try {
+        const response = await fetch(SCRIPT_URL_GOOGLE, { method: 'POST', body: JSON.stringify(data) });
+        const resJson = await response.json();
+        if(resJson.status === "sucesso") {
+          alert("Sucesso! Diário enviado para o Google Drive.");
+          e.target.reset();
+          navegarPara('tela-acesso');
+        } else {
+          throw new Error(resJson.motivo || "Erro interno no script do Google");
+        }
+      } catch(err) {
+        alert("Falha ao enviar dados:\n" + err.message);
+      } finally {
+        btn.innerText = "Gravar e Enviar Dados";
+        btn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
